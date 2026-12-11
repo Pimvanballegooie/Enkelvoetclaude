@@ -273,7 +273,7 @@ def extraheer_fysioefeningen_urls(body_schoon):
         body_schoon
     )
 
-def maak_html_pagina(protocol_naam, protocol_id, niveau, body_schoon, zone_naam, beschikbare_niveaus):
+def maak_html_pagina(protocol_naam, protocol_id, niveau, body_schoon, zone_naam, beschikbare_niveaus, pdf_pad=None):
     titel = maak_protocol_titel(protocol_naam, niveau)
     description = maak_meta_description(protocol_naam, niveau, body_schoon)
     niveau_label = maak_niveau_label(niveau)
@@ -284,6 +284,9 @@ def maak_html_pagina(protocol_naam, protocol_id, niveau, body_schoon, zone_naam,
         andere_niveaus_html += f'<a href="{protocol_id}-{n}.html" class="niveau-badge link">{maak_niveau_label(n)}</a>\n'
 
     cta_blok = maak_cta_blok()
+    pdf_knop_html = ''
+    if pdf_pad:
+        pdf_knop_html = f'<a href="../{pdf_pad}" class="niveau-badge pdf" download>&#128196; Download als PDF (met oefeningen en illustraties)</a>'
     voorleesbalk_html = VOORLEESBALK_HTML if niveau == 'makkelijk' else ''
     voorlees_css = VOORLEES_CSS if niveau == 'makkelijk' else ''
     voorlees_script = VOORLEES_SCRIPT if niveau == 'makkelijk' else ''
@@ -360,6 +363,8 @@ def maak_html_pagina(protocol_naam, protocol_id, niveau, body_schoon, zone_naam,
     .niveau-badge.actief {{ background: var(--navy); color: white; cursor: default; }}
     .niveau-badge.link {{ background: var(--grey-bg); color: var(--text-muted); border: 1px solid var(--grey-border); }}
     .niveau-badge.link:hover {{ background: var(--grey-border); }}
+    .niveau-badge.pdf {{ background: var(--teal-light); color: var(--teal); border: 1px solid var(--teal); }}
+    .niveau-badge.pdf:hover {{ background: var(--teal); color: white; }}
     .content-wrap {{ max-width: 860px; margin: 0 auto 64px; padding: 0 clamp(1rem, 4vw, 3rem); }}
     .disclaimer {{ background: #FEF9E7; border: 1px solid #F0D060; border-radius: 8px; padding: 12px 16px; font-size: 0.82rem; color: #7D6608; margin-bottom: 24px; }}
     .terug-link {{ display: inline-flex; align-items: center; gap: 6px; color: var(--teal); font-size: 0.85rem; font-weight: 600; text-decoration: none; margin-bottom: 20px; }}
@@ -419,6 +424,7 @@ def maak_html_pagina(protocol_naam, protocol_id, niveau, body_schoon, zone_naam,
   <div class="niveau-badges">
     <span class="niveau-badge actief">{niveau_label}</span>
     {andere_niveaus_html}
+    {pdf_knop_html}
   </div>
 </div>
 
@@ -484,7 +490,8 @@ for protocol in config['protocollen']:
                     niveau=niveau,
                     body_schoon=body_schoon,
                     zone_naam=zone_naam_display,
-                    beschikbare_niveaus=beschikbare_niveaus
+                    beschikbare_niveaus=beschikbare_niveaus,
+                    pdf_pad=protocol.get('pdf')
                 )
                 with open(bestandsnaam, 'w', encoding='utf-8') as out:
                     out.write(volledige_pagina)
@@ -509,7 +516,8 @@ for protocol in config['protocollen']:
         'teksten': protocol_teksten,
         'previews': protocol_previews,
         'volledige_html': protocol_volledige_html,
-        'ruwe_html': protocol_ruwe_html
+        'ruwe_html': protocol_ruwe_html,
+        'pdf': protocol.get('pdf')
     })
 
 print("Genereer protocollen.html...")
@@ -533,6 +541,8 @@ for p in protocol_data:
         emoji = niveau_emojis.get(n, '')
         label = niveau_labels.get(n, n.capitalize())
         niveaus_html += f'<button class="niveau-btn niveau-{n}" onclick="openProtocol(\'{p["id"]}\', \'{n}\')">{emoji} {label}</button>\n'
+    if p.get('pdf'):
+        niveaus_html += f'<a class="niveau-btn niveau-pdf" href="{p["pdf"]}" download>&#128196; PDF met oefeningen</a>\n'
 
     oefenfilmpjes_html = ''
     links = extraheer_oefenfilmpjes_ruw(list(p['ruwe_html'].values()))
@@ -661,6 +671,8 @@ html_pagina = '''<!DOCTYPE html>
     .niveau-makkelijk:hover { background: #1E8449; color: white; }
     .niveau-complex { background: #EAF0FB; color: #1A5276; }
     .niveau-complex:hover { background: #1A5276; color: white; }
+    .niveau-pdf { background: #E6F5F1; color: #2AA88F; text-decoration: none; }
+    .niveau-pdf:hover { background: #2AA88F; color: white; }
     .protocol-viewer { margin-top: 20px; border-top: 2px solid var(--teal); padding-top: 16px; }
     .viewer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .viewer-header span { font-size: 0.85rem; font-weight: 700; color: var(--teal); }
